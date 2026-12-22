@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<script>
+(function () {
+  var VER = '0.8.31';
+  try {
+    var u = new URL(location.href);
+    if (u.searchParams.get('_v') !== VER) {
+      u.searchParams.set('_v', VER);
+      location.replace(u.toString());
+    }
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数之谜题库</title>
+<link rel="icon" href="favicon.svg?v=0.8.31" type="image/svg+xml">
+<link rel="alternate icon" href="favicon.ico?v=0.8.31">
+<link rel="stylesheet" href="vendor/katex/katex.min.css?v=0.19.1">
+<link rel="stylesheet" href="style.css?v=0.8.31">
+</head>
+<body>
+
+<div id="math-bg" aria-hidden="true">
+  <canvas id="curve-canvas"></canvas>
+  <div class="bg-formula f-euler" data-tex="e^{i\pi}+1=0"></div>
+  <div class="bg-formula f-pyth" data-tex="\sin^{2}\theta+\cos^{2}\theta=1" data-display="false"></div>
+  <div class="bg-formula f-taylor" data-tex="e^{x}=\sum_{n=0}^{\infty}\frac{x^{n}}{n!}"></div>
+  <div class="bg-formula f-ftc" data-tex="\int_{a}^{b} f'(x)\,dx=f(b)-f(a)"></div>
+  <div class="bg-formula f-deriv" data-tex="\frac{d}{dx}\sin x=\cos x"></div>
+  <div class="bg-formula f-gauss" data-tex="\int_{0}^{\infty} e^{-x^{2}}\,dx=\frac{\sqrt{\pi}}{2}"></div>
+  <div class="bg-formula f-wave" data-tex="y=A\sin(kx-\omega t)" data-display="false"></div>
+  <div class="bg-formula f-pde" data-tex="\frac{\partial^{2}u}{\partial t^{2}}=c^{2}\nabla^{2}u" data-display="false"></div>
+  <div class="bg-formula f-fourier" data-tex="\hat{f}(\xi)=\int_{-\infty}^{\infty} f(x)\,e^{-2\pi i x\xi}\,dx"></div>
+  <div class="bg-formula f-binomial" data-tex="(a+b)^{n}=\sum_{k=0}^{n}\binom{n}{k}a^{n-k}b^{k}"></div>
+  <div class="bg-formula f-limit" data-tex="\lim_{n\to\infty}\left(1+\frac{1}{n}\right)^{n}=e"></div>
+  <div class="bg-formula f-eulerchar" data-tex="V-E+F=2" data-display="false"></div>
+  <div class="bg-formula f-contour" data-tex="\oint_{|z|=1}\frac{dz}{z}=2\pi i"></div>
+  <div class="bg-formula f-basel" data-tex="\sum_{n=1}^{\infty}\frac{1}{n^{2}}=\frac{\pi^{2}}{6}"></div>
+</div>
+
+<div id="topbar">
+  <div class="topbar-inner">
+    <div class="brand" id="brand">
+      <svg class="q-target brand-target" viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.15" aria-hidden="true"><path d="M14.5001 8C14.5 9.28552 14.1188 10.5422 13.4045 11.611C12.6903 12.6799 11.6752 13.5129 10.4875 14.0049C9.29982 14.4968 7.99295 14.6255 6.73212 14.3747C5.4713 14.124 4.31314 13.505 3.4041 12.596C2.49514 11.687 1.87614 10.5288 1.62537 9.26798C1.37459 8.00716 1.50331 6.70028 1.99525 5.51261C2.48719 4.32494 3.32025 3.30981 4.3891 2.59557C5.45795 1.88134 6.71458 1.50008 8.0001 1.5"/><path d="M11.5 8C11.5001 8.69227 11.2948 9.36901 10.9102 9.94463C10.5257 10.5202 9.97901 10.9689 9.33944 11.2338C8.69986 11.4987 7.99609 11.5681 7.31712 11.433C6.63816 11.2979 6.01449 10.9645 5.52501 10.475C5.03548 9.98552 4.70209 9.36185 4.56702 8.68289C4.43195 8.00392 4.50127 7.30015 4.76619 6.66057C5.03112 6.021 5.47976 5.47436 6.05538 5.08978C6.631 4.70519 7.30774 4.49995 8.00001 4.5"/><path d="M8.00024 7.99976L11.2 4.80005"/><path d="M12.4719 5.62245C12.4246 5.66972 12.3569 5.69025 12.2913 5.67715L10.7814 5.37555C10.7022 5.35972 10.6402 5.29781 10.6244 5.2186L10.3228 3.70866C10.3097 3.6431 10.3302 3.57533 10.3775 3.52806L12.1826 1.723C12.2863 1.61929 12.4627 1.65879 12.5122 1.79684L12.9271 2.95225C12.9472 3.00847 12.9915 3.05272 13.0477 3.07291L14.2031 3.48774C14.3412 3.5373 14.3807 3.71368 14.277 3.81739L12.4719 5.62245Z"/></svg>
+      <span class="brand-name">数之谜题库</span>
+    </div>
+
+    <div class="search-box" role="search">
+      <button id="btnSearchSol" class="search-sol" type="button" aria-pressed="false" title="同时搜索解析中的内容">搜解析</button>
+      <svg class="search-icon" viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><circle cx="8.7" cy="8.7" r="5.45" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6.2 8.7a2.5 2.5 0 0 1 2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" opacity=".55"/><path d="M12.85 12.85 17.1 17.1" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+      <input id="q" type="search" placeholder="搜索题目、公式或解法…" aria-label="搜索题目" autocomplete="off" spellcheck="false">
+      <button id="btnSearch" class="search-go" type="button">搜索</button>
+    </div>
+
+    <div class="top-actions">
+      <button id="btnFilter" class="pill-btn" type="button" aria-expanded="false" aria-controls="filterDrawer">
+        <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M3.3 5.15c0-.42.34-.75.75-.75h11.9c.59 0 .89.69.53 1.13l-4.43 5.27v3.75c0 .24-.13.46-.34.57l-2.36 1.27c-.47.26-1.05-.08-1.05-.62v-4.97L3.44 5.6a.9.9 0 0 1-.14-.45Z" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>筛选</span>
+        <span id="filterCount" class="badge" hidden>0</span>
+      </button>
+      <div class="menu-anchor">
+        <button id="btnMenu" class="square-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="更多操作" title="更多">⋯</button>
+          <div id="menuPanel" class="menu-panel" hidden>
+          <div class="menu-label">当前批次</div>
+          <button id="btnExpandAll" class="menu-item" type="button">展开本批解析</button>
+          <button id="btnCollapseAll" class="menu-item" type="button">收起本批解析</button>
+          <button id="btnJump" class="menu-item" type="button">跳到编号…</button>
+          <button id="btnRandom10" class="menu-item" type="button">随机抽题…</button>
+          <div class="menu-line"></div>
+          <div class="menu-label">记录</div>
+          <button id="btnExport" class="menu-item" type="button">导出记录</button>
+          <button id="btnExportNotes" class="menu-item" type="button">导出笔记</button>
+          <button id="btnImport" class="menu-item" type="button">导入记录</button>
+          <input id="fileImport" type="file" accept=".json,application/json" hidden>
+          <button id="btnClear" class="menu-item menu-danger" type="button">清除本机记录</button>
+          <div class="menu-line"></div>
+          <div class="menu-label">显示</div>
+          <div class="menu-row">
+            <span>字号</span>
+            <div class="font-stepper">
+              <button id="fontDown" type="button" aria-label="缩小字号">−</button>
+              <input id="fontLabel" class="font-input" type="number" min="50" max="300" step="1" value="100" inputmode="numeric" aria-label="字号百分比" autocomplete="off">
+              <span class="font-unit">%</span>
+              <button id="fontUp" type="button" aria-label="放大字号">+</button>
+            </div>
+          </div>
+          <button id="btnTheme" class="menu-item" type="button">深色模式</button>
+          <button id="btnReload" class="menu-item" type="button">刷新页面</button>
+          <button id="btnClearCache" class="menu-item" type="button">清空缓存</button>
+          <button id="btnClearPrefs" class="menu-item" type="button">清除偏好</button>
+          <button id="btnResetAll" class="menu-item menu-danger" type="button">全部初始化</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main id="main">
+  <header class="page-head">
+    <div class="page-heading">
+      <div id="dataStrip" class="data-strip" aria-label="题库数据">
+        <div class="data-cell data-name-cell"><h1 id="volName" class="data-name">加载中…</h1></div>
+        <div class="data-cell"><span class="data-label">题量</span><strong id="dataTotal">—</strong></div>
+        <div class="data-cell"><span id="dataMetaLabel" class="data-label">年份</span><strong id="dataMetaValue">—</strong></div>
+        <div class="data-cell"><span class="data-label">已做</span><strong id="dataDone">0</strong><span id="dataDoneTotal" class="data-unit">/ —</span></div>
+      </div>
+    </div>
+    <div class="page-tools">
+      <button id="btnExitRandom" class="soft-btn accent" type="button" hidden>退出随机</button>
+      <label class="sort-label">排序
+        <select id="sortBy" aria-label="排序方式">
+          <option value="">默认</option>
+          <option value="d-asc">难度从低到高</option>
+          <option value="d-desc">难度从高到低</option>
+          <option value="e-asc">优雅度从低到高</option>
+          <option value="e-desc">优雅度从高到低</option>
+        </select>
+      </label>
+      <button id="btnRandom1" class="soft-btn" type="button" title="按指定题数从当前结果中随机抽题">随机抽题…</button>
+    </div>
+  </header>
+
+  <div class="feed-head">
+    <div id="count" class="result-count"></div>
+    <div id="filterSummary" class="filter-summary"></div>
+  </div>
+
+  <section class="paper-wrap" aria-label="题目列表">
+    <div id="list"></div>
+    <div id="empty" class="empty" hidden>
+      <div class="empty-mark">∅</div>
+      <div id="emptyMsg">没有符合条件的题目</div>
+      <div class="empty-actions">
+        <button id="btnEmptySearchSol" class="soft-btn" type="button" hidden>到解析里再搜一次</button>
+        <button id="btnEmptyReset" class="soft-btn" type="button">清除筛选条件</button>
+      </div>
+    </div>
+  </section>
+
+  <nav class="pager" aria-label="分页">
+    <button id="btnPrev" class="pager-btn" type="button">← 上一页</button>
+    <span id="pageInfo" class="pager-info"></span>
+    <div class="pager-end">
+      <label class="page-size">每页
+        <input id="pageSize" type="number" min="1" step="1" inputmode="numeric" value="5" aria-label="每页题目数量" title="输入每页显示的题目数量">
+        题
+      </label>
+      <button id="btnNext" class="pager-btn" type="button">下一页 →</button>
+    </div>
+  </nav>
+</main>
+
+<div id="scrim" class="scrim" hidden></div>
+
+<aside id="filterDrawer" class="drawer" aria-hidden="true" aria-labelledby="drawerTitle">
+  <div class="drawer-head">
+    <h2 id="drawerTitle"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3.3 5.15c0-.42.34-.75.75-.75h11.9c.59 0 .89.69.53 1.13l-4.43 5.27v3.75c0 .24-.13.46-.34.57l-2.36 1.27c-.47.26-1.05-.08-1.05-.62v-4.97L3.44 5.6a.9.9 0 0 1-.14-.45Z" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg>筛选</h2>
+    <button id="filterClose" class="square-btn" type="button" aria-label="关闭筛选">✕</button>
+  </div>
+  <div class="drawer-body">
+    <section class="field-group">
+      <label class="field-label" for="vol">来源</label>
+      <select id="vol"></select>
+      <p id="libHint" class="field-hint"></p>
+      <p id="scopeHint" class="field-hint" hidden></p>
+    </section>
+
+    <section class="field-group" id="yearGroup">
+      <div class="field-label">
+        <span>年份</span>
+        <span class="field-actions">
+          <button type="button" id="yearsAll" class="field-action">全选</button>
+          <button type="button" id="yearsNone" class="field-action">全不选</button>
+        </span>
+      </div>
+      <div id="years" class="chip-row chip-row-scroll"></div>
+    </section>
+
+    <section class="field-group" id="eventsGroup" hidden>
+      <div class="field-label">
+        <span>赛事</span>
+        <span class="field-actions">
+          <button type="button" id="eventsAll" class="field-action">全选</button>
+          <button type="button" id="eventsNone" class="field-action">全不选</button>
+        </span>
+      </div>
+      <div id="eventsFilter" class="chip-row chip-row-scroll"></div>
+    </section>
+
+    <section class="field-group">
+      <div class="field-label">
+        <span>板块</span>
+        <span class="field-actions">
+          <button type="button" id="catsAll" class="field-action">全选</button>
+          <button type="button" id="catsNone" class="field-action">全不选</button>
+        </span>
+      </div>
+      <div id="cats" class="chip-row"></div>
+    </section>
+
+    <section class="field-group">
+      <div class="field-label">难度 <span id="dVal" class="field-value">不限</span></div>
+      <div class="range-row"><span>≥</span><input id="dMin" type="range" min="0" max="7" step="0.5" value="0" aria-label="最低难度"><span id="dMinVal" class="range-val">0</span></div>
+      <div class="range-row"><span>≤</span><input id="dMax" type="range" min="0" max="7" step="0.5" value="7" aria-label="最高难度"><span id="dMaxVal" class="range-val">7</span></div>
+    </section>
+
+    <section class="field-group">
+      <div class="field-label">优雅度 <span id="eVal" class="field-value">不限</span></div>
+      <div class="range-row"><span>≥</span><input id="eMin" type="range" min="0" max="5" step="0.5" value="0" aria-label="最低优雅度"><span id="eMinVal" class="range-val">0</span></div>
+      <div class="range-row"><span>≤</span><input id="eMax" type="range" min="0" max="5" step="0.5" value="5" aria-label="最高优雅度"><span id="eMaxVal" class="range-val">5</span></div>
+    </section>
+
+    <section class="field-group">
+      <div class="field-label">学习状态</div>
+      <div class="check-grid">
+        <label class="check"><input id="onlyDone" type="checkbox"><span>做过</span></label>
+        <label class="check"><input id="onlyUndone" type="checkbox"><span>未做过</span></label>
+        <label class="check"><input id="onlyStar" type="checkbox"><span>已收藏</span></label>
+        <label class="check"><input id="onlyWrong" type="checkbox"><span>错题</span></label>
+        <label class="check"><input id="onlyHasSol" type="checkbox"><span>有解析</span></label>
+      </div>
+    </section>
+
+    <section class="field-group">
+      <label class="check"><input id="inlineSol" type="checkbox"><span>打开页面时直接展开解析</span></label>
+    </section>
+  </div>
+  <div class="drawer-foot">
+    <button id="btnReset" class="link-btn" type="button">重置全部条件</button>
+    <button id="btnFilterDone" class="primary-btn" type="button">查看结果</button>
+  </div>
+</aside>
+
+<!-- 按唯一编号跳题 -->
+<div id="jumpModal" class="modal" hidden>
+  <div class="modal-card modal-small" role="dialog" aria-modal="true" aria-labelledby="jumpTitle">
+    <div class="modal-head">
+      <h3 id="jumpTitle">跳到编号</h3>
+      <button id="jumpClose" class="icon-close" type="button" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="form-label" for="jumpInput">题目编号</label>
+      <input id="jumpInput" type="text" inputmode="numeric" maxlength="7" placeholder="输入编号，例如 00001" autocomplete="off" spellcheck="false">
+      <p class="form-hint">按题目唯一的五位编号定位，也可以输入 #00001；不在当前结果中时会自动打开对应赛事。</p>
+    </div>
+    <div class="modal-foot modal-foot-pad">
+      <button id="jumpCancel" class="ghost-btn" type="button">取消</button>
+      <button id="jumpConfirm" class="primary-btn" type="button">跳转</button>
+    </div>
+  </div>
+</div>
+
+<!-- 随机抽题 -->
+<div id="randomModal" class="modal" hidden>
+  <div class="modal-card modal-small" role="dialog" aria-modal="true" aria-labelledby="randomTitle">
+    <div class="modal-head">
+      <h3 id="randomTitle">随机抽题</h3>
+      <button id="randomClose" class="icon-close" type="button" aria-label="关闭">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="form-label" for="randomInput">抽取数量</label>
+      <input id="randomInput" type="text" inputmode="numeric" placeholder="输入正整数，例如 5" autocomplete="off" spellcheck="false">
+      <p class="form-hint">从当前筛选结果中随机抽取指定数量的题目，优先抽取未做过的题；数量超过可抽题数时会抽取全部可用题目。</p>
+    </div>
+    <div class="modal-foot modal-foot-pad">
+      <button id="randomCancel" class="ghost-btn" type="button">取消</button>
+      <button id="randomConfirm" class="primary-btn" type="button">开始随机</button>
+    </div>
+  </div>
+</div>
+
+<!-- 配图放大 -->
+<div id="lightbox" class="lightbox" hidden>
+  <div class="lb-top">
+    <button id="lbClose" class="lb-btn" type="button">✕ 关闭</button>
+    <span id="lbCap" class="lb-cap"></span>
+    <button id="lbZoom" class="lb-btn" type="button">放大</button>
+  </div>
+  <div id="lbStage" class="lb-stage"><img id="lbImg" src="" alt="题目配图"></div>
+  <div class="lb-bottom">
+    <button id="lbPrev" class="lb-btn" type="button">← 上一张</button>
+    <span class="lb-tip">双指缩放，拖动查看</span>
+    <button id="lbNext" class="lb-btn" type="button">下一张 →</button>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden role="status"></div>
+<div id="selectPopover" class="select-popover" role="listbox" hidden></div>
+
+<noscript><div class="noscript">数之谜题库需要启用 JavaScript 才能加载。</div></noscript>
+<script src="vendor/markdown-it/markdown-it.min.js?v=15.1.1"></script>
+<script src="vendor/katex/katex.min.js?v=0.19.1"></script>
+<script src="js/content.js?v=0.8.31"></script>
+<script src="js/markdown.js?v=0.8.31"></script>
+<script src="js/url-state.js?v=0.8.31"></script>
+<script src="app.js?v=0.8.31"></script>
+</body>
+</html>
