@@ -1,12 +1,12 @@
 {
-    "name":  "shuzhimi-tiku",
-  "version": "0.8.31",
-    "private":  true,
-    "scripts":  {
-                    "start":  "node server.js"
-                },
-    "dependencies":  {
-                         "katex":  "0.19.1",
-                         "markdown-it":  "15.1.1"
-                     }
+  "name": "shuzhimi-tiku",
+  "version": "0.8.32",
+  "private": true,
+  "scripts": {
+    "start": "node serve.mjs"
+  },
+  "dependencies": {
+    "katex": "0.19.1",
+    "markdown-it": "15.1.1"
+  }
 }

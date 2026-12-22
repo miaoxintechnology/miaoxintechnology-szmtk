@@ -23,7 +23,6 @@ fonts/
   ubuntu-mono-latin-400-normal.woff2
 tools/
   build_search_indexes.py     搜索索引生成器
-server.js                     本地服务器入口
 package.json                  启动脚本与依赖版本
 serve.py                      本地服务器（Python）
 serve.mjs                     本地服务器（Node.js）
