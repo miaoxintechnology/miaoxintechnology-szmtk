@@ -6,8 +6,9 @@
     python tools/build_search_indexes.py --out-dir some_tmp_dir   # 只写到临时目录检查
     python tools/build_search_indexes.py --dry-run                # 只计算，不写文件
 
-生成的是 data/library.json -> files 中登记的四个文件：
+生成的是 data/library.json -> files 中登记的索引文件：
     search_index.json      全库精简索引（含题干纯文本）
+    search_meta.json       全库轻量浏览索引（不含题干纯文本，供全库首屏先显示）
     search_desc_rich.json  完整 Markdown 题干，行号与精简索引一致
     search_sol.json        解析纯文本检索内容
     search_sol_rich.json   完整 Markdown 解析
@@ -25,6 +26,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 INDEX_KEYS = ("searchIndex", "searchDesc", "searchSol", "searchSolRich")
+OPTIONAL_KEYS = ("searchMeta",)
 MATH_RE = re.compile(r"\\\(.*?\\\)|\\\[.*?\\\]", re.S)
 IMAGE_RE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
 HEADING_RE = re.compile(r"(?m)^\s{0,3}#{1,6}[ \t]+.*(?:\n|$)")
@@ -148,6 +150,8 @@ def build_data_indexes(data_dir: Path) -> tuple[dict[str, Any], list[str]]:
 
     indexes = {
         "searchIndex": {"built": built, "count": len(rows), "vols": vols, "q": rows},
+        "searchMeta": {"built": built, "count": len(rows), "vols": vols,
+                       "q": [[r[0], r[1], r[2], r[3], r[4], r[5], r[7], r[8]] for r in rows]},
         "searchDesc": {"built": built, "q": desc_rich},
         "searchSol": {"q": sol_plain},
         "searchSolRich": {"built": built, "q": sol_rich},
@@ -156,7 +160,7 @@ def build_data_indexes(data_dir: Path) -> tuple[dict[str, Any], list[str]]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="根据 library.json 重新生成四个全库搜索索引")
+    parser = argparse.ArgumentParser(description="根据 library.json 重新生成全库搜索索引（含轻量 search_meta）")
     parser.add_argument("--data-dir", type=Path, default=default_data_dir(), help="默认: 本地 data/，否则使用同级 <项目名>-content/data/")
     parser.add_argument("--out-dir", type=Path, default=None, help="输出到指定目录，默认覆盖 data 中登记的索引")
     parser.add_argument("--dry-run", action="store_true", help="只计算数量，不写文件")
@@ -170,14 +174,17 @@ def main() -> int:
         print("WARN:", warning, file=sys.stderr)
     count = indexes["searchIndex"]["count"]
     print(f"题库数: {len(indexes['searchIndex']['vols'])}，题目数: {count}")
-    if count != len(indexes["searchDesc"]["q"]) or count != len(indexes["searchSol"]["q"]) or count != len(indexes["searchSolRich"]["q"]):
-        raise RuntimeError("四个索引的题目数量不一致，生成中止")
+    if count != len(indexes["searchMeta"]["q"]) or count != len(indexes["searchDesc"]["q"]) or count != len(indexes["searchSol"]["q"]) or count != len(indexes["searchSolRich"]["q"]):
+        raise RuntimeError("各索引的题目数量不一致，生成中止")
     if args.dry_run:
         print("dry-run：未写文件")
         return 0
 
     out_root = (args.out_dir.resolve() if args.out_dir else data_dir)
-    for key in INDEX_KEYS:
+    output_keys = INDEX_KEYS + tuple(k for k in OPTIONAL_KEYS if files.get(k))
+    if not files.get("searchMeta"):
+        print("WARN: library.json 未登记 files.searchMeta，跳过 search_meta.json", file=sys.stderr)
+    for key in output_keys:
         rel = str(files[key]).replace("\\", "/")
         if re.match(r"^(?:[a-z][a-z0-9+.-]*:)?//", rel, re.I) or rel.startswith("/"):
             raise ValueError(f"files.{key} 不是本地相对路径，无法写入: {rel}")

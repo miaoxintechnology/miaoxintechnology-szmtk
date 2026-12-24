@@ -8,8 +8,10 @@
 index.html                    页面骨架
 style.css                     样式
 app.js                        交互逻辑
+image-viewer.css              新版图片查看器样式
 js/
   content.js                  内容加载、CDN 回退、进度统计、持久缓存
+  image-viewer.js             新版图片查看器（缩放、平移、缩略图）
   markdown.js                 Markdown / KaTeX 渲染
   url-state.js                URL 视图状态编解码
 favicon.ico                   站点图标

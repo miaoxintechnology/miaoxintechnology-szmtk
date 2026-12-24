@@ -899,6 +899,7 @@ select option, select optgroup { background: var(--panel-bg); color: var(--ink);
 }
 html.dark .q-body img { filter: brightness(.88) contrast(1.02); }
 .preview { font-weight: 400; }
+.q-preview-loading { color: var(--muted); font-family: var(--sans); font-size: .86rem; }
 .related-note {
   margin-top: 12px;
   padding-left: 10px;
@@ -1656,61 +1657,7 @@ html.dark .comment-box { background: rgba(0, 0, 0, .12); }
 .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 13px; }
 .modal-foot-pad { margin-top: 0; padding: 0 21px 21px; }
 
-/* ============ 灯箱 / Toast ============ */
-.lightbox {
-  position: fixed;
-  inset: 0;
-  z-index: 150;
-  display: flex;
-  flex-direction: column;
-  background: rgba(8, 12, 14, .72);
-  color: #eaf1ef;
-  -webkit-backdrop-filter: blur(18px) saturate(.85);
-  backdrop-filter: blur(18px) saturate(.85);
-}
-.lb-top, .lb-bottom { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; }
-.lb-bottom { justify-content: center; gap: 18px; }
-.lb-cap { color: rgba(234, 241, 239, .70); font-size: 12px; line-height: 1.5; }
-.lb-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 33px;
-  padding: 0 13px;
-  border: 1px solid rgba(255, 255, 255, .20);
-  border-radius: 7px;
-  background: rgba(255, 255, 255, .05);
-  color: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1;
-}
-.lb-btn:hover { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .34); }
-.lb-stage {
-  flex: 1 1 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 0;
-  padding: 0 20px;
-  overflow: auto;
-}
-.lb-stage img {
-  display: block;
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  max-height: 100%;
-  margin: auto;
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
-  object-fit: contain;
-  cursor: zoom-in;
-}
-.lb-stage img.zoomed { max-width: none; max-height: none; cursor: zoom-out; }
-.lb-tip { color: rgba(234, 241, 239, .46); font-size: 11.5px; }
-
+/* ============ Toast ============ */
 .toast {
   position: fixed;
   left: 50%;
@@ -1771,7 +1718,6 @@ html.dark .comment-box { background: rgba(0, 0, 0, .12); }
   .pager { margin-top: 10px; padding-top: 8px; }
   .drawer { width: 100vw; border-left: 0; box-shadow: none; }
   .modal { padding: 15px; }
-  .lb-tip { display: none; }
   .bg-formula { display: none; }
   .f-euler, .f-basel { display: block; font-size: 24px; }
   .f-euler { left: 5%; top: 35%; }
@@ -1810,7 +1756,7 @@ html.dark .comment-box { background: rgba(0, 0, 0, .12); }
   html, body { height: auto !important; overflow: visible !important; background: #fff !important; color: #111 !important; }
   body { display: block !important; }
   #math-bg, #topbar, .page-tools, .feed-head, .pager, .q-foot, .note-box,
-  .modal, .lightbox, .drawer, .scrim, .toast, .q-menu { display: none !important; }
+  .modal, .drawer, .scrim, .toast, .q-menu { display: none !important; }
   #main { display: block !important; overflow: visible !important; min-height: 0 !important; max-width: none; padding: 0; }
   .page-head { margin-bottom: 14pt; }
   .paper-wrap { overflow: visible !important; padding: 0; border: 0; border-radius: 0; box-shadow: none; }

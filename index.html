@@ -7,7 +7,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
 (function () {
-  var VER = '0.8.32';
+  var VER = '0.8.37';
   try {
     var u = new URL(location.href);
     if (u.searchParams.get('_v') !== VER) {
@@ -19,10 +19,11 @@
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>数之谜题库</title>
-<link rel="icon" href="favicon.svg?v=0.8.32" type="image/svg+xml">
-<link rel="alternate icon" href="favicon.ico?v=0.8.32">
+<link rel="icon" href="favicon.svg?v=0.8.37" type="image/svg+xml">
+<link rel="alternate icon" href="favicon.ico?v=0.8.37">
 <link rel="stylesheet" href="vendor/katex/katex.min.css?v=0.19.1">
-<link rel="stylesheet" href="style.css?v=0.8.32">
+<link rel="stylesheet" href="style.css?v=0.8.37">
+<link rel="stylesheet" href="image-viewer.css?v=0.8.37">
 </head>
 <body>
 
@@ -275,30 +276,16 @@
   </div>
 </div>
 
-<!-- 配图放大 -->
-<div id="lightbox" class="lightbox" hidden>
-  <div class="lb-top">
-    <button id="lbClose" class="lb-btn" type="button">✕ 关闭</button>
-    <span id="lbCap" class="lb-cap"></span>
-    <button id="lbZoom" class="lb-btn" type="button">放大</button>
-  </div>
-  <div id="lbStage" class="lb-stage"><img id="lbImg" src="" alt="题目配图"></div>
-  <div class="lb-bottom">
-    <button id="lbPrev" class="lb-btn" type="button">← 上一张</button>
-    <span class="lb-tip">双指缩放，拖动查看</span>
-    <button id="lbNext" class="lb-btn" type="button">下一张 →</button>
-  </div>
-</div>
-
 <div id="toast" class="toast" hidden role="status"></div>
 <div id="selectPopover" class="select-popover" role="listbox" hidden></div>
 
 <noscript><div class="noscript">数之谜题库需要启用 JavaScript 才能加载。</div></noscript>
 <script src="vendor/markdown-it/markdown-it.min.js?v=15.1.1"></script>
 <script src="vendor/katex/katex.min.js?v=0.19.1"></script>
-<script src="js/content.js?v=0.8.32"></script>
-<script src="js/markdown.js?v=0.8.32"></script>
-<script src="js/url-state.js?v=0.8.32"></script>
-<script src="app.js?v=0.8.32"></script>
+<script src="js/content.js?v=0.8.37"></script>
+<script src="js/markdown.js?v=0.8.37"></script>
+<script src="js/url-state.js?v=0.8.37"></script>
+<script src="js/image-viewer.js?v=0.8.37"></script>
+<script src="app.js?v=0.8.37"></script>
 </body>
 </html>

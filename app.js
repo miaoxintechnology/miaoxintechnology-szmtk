@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var VER = '0.8.32';
+  var VER = '0.8.37';
   var PAGE_SIZE = 5;
   var FONT_MIN = 50, FONT_MAX = 300;
   var $ = function (id) { return document.getElementById(id); };
@@ -125,12 +125,11 @@
   var globalWarmStarted = false, scopeWait = null, solWait = null;
   var volLoading = null, volLoadingName = '';
   var volumeWarmStarted = false, volumeLoads = {}, volumeTrackers = {};
-  var volLoadingTracker = null, GIDX_TRACKER = null, GSOL_TRACKER = null;
+  var volLoadingTracker = null, GIDX_TRACKER = null, GFULL_TRACKER = null, GSOL_TRACKER = null, fullWait = null;
   var loadingEtaKey = '', loadingEtaStarted = 0, loadingEtaTracker = null, loadingEtaDelay = null, loadingEtaTick = null;
   var LIBRARY = null;
   var GVOL = {}, VOL_NAME = {};
   var REMOTE_COMMENTS = null, commentsLoading = null;
-  var LB = { list: [], idx: 0 };
   var mathRedraw = null;
 
   function isScope() { return !!ST.prefs.scopeAll; }
@@ -333,21 +332,35 @@
     if (GIDX) return Promise.resolve(GIDX);
     if (gLoading) return gLoading;
     $('scopeHint').textContent = '正在加载全库索引…';
-    // 先让精简索引可用，完整题干索引在后台并行加载；不要为了首屏渲染等两份大数据都完成。
-    loadRichDesc().catch(function () { return null; });
-    GIDX_TRACKER = createLoadTracker(ZBC.expectedBytes.searchIndex, 4500);
-    if (loadingEtaKey === '正在加载全库索引') loadingEtaTracker = GIDX_TRACKER;
-    var p = loadContentJSON(libFile('searchIndex'), GIDX_TRACKER).then(function (raw) {
-      raw = raw || {};
-      var rows = Array.isArray(raw.q) ? raw.q : [], active = 0;
+    GFULL_TRACKER = null; fullWait = null;
+    function startLoad(rel, metaOnly) {
+      GIDX_TRACKER = createLoadTracker(metaOnly ? ZBC.expectedBytes.searchMeta : ZBC.expectedBytes.searchIndex, metaOnly ? 2600 : 4500);
+      if (loadingEtaKey === '正在加载全库索引') loadingEtaTracker = GIDX_TRACKER;
+      return loadContentJSON(rel, GIDX_TRACKER).then(function (raw) { return { raw: raw || {}, metaOnly: metaOnly }; });
+    }
+    var metaRel = LIBRARY && LIBRARY.files && LIBRARY.files.searchMeta;
+    var req;
+    if (metaRel) {
+      req = startLoad(dataContentPath(metaRel), true).catch(function (e) {
+        console.warn('[题库内容] 轻量全库索引不可用，回退完整 search_index：' + e.message);
+        return startLoad(libFile('searchIndex'), false);
+      });
+    } else req = startLoad(libFile('searchIndex'), false);
+    var p = req.then(function (res) {
+      var raw = res.raw, rows = Array.isArray(raw.q) ? raw.q : [], active = 0;
+      if (res.metaOnly) {
+        // 轻量行：[volId,y,n,d,e,has,cat,qid] -> 内部统一 9 列（第 6 列题干留空，等 rich 索引补齐）。
+        rows = rows.map(function (r) { return [r[0], r[1], r[2], r[3], r[4], r[5], '', r[6], r[7]]; });
+      }
       for (var i = 0; i < rows.length; i++) {
         if (Object.prototype.hasOwnProperty.call(VOL_NAME, rows[i][0])) active++;
       }
-      GIDX = { built: raw.built || '', count: active, vols: raw.vols || {}, q: rows };
+      GIDX = { built: raw.built || '', count: active, vols: raw.vols || {}, q: rows, full: !res.metaOnly };
       gLoading = false;
       $('scopeHint').textContent = '已加载全库 ' + GIDX.count + ' 题。';
-      if (GDESC) warmVolumeContent();
-      else if (!descLoading) loadRichDesc().catch(function () {});
+      // 先让轻量浏览索引单独完成，再开始完整题干，避免低性能设备同时承受多份大文件。
+      if (!GDESC && !descLoading) loadRichDesc().catch(function () {});
+      else if (GDESC) warmVolumeContent();
       return GIDX;
     }).catch(function (e) {
       gLoading = false; GIDX_TRACKER = null;
@@ -355,6 +368,28 @@
       throw e;
     });
     gLoading = p;
+    return p;
+  }
+  function loadFullSearchIndex() {
+    if (GIDX && GIDX.full) return Promise.resolve(GIDX);
+    if (fullWait) return fullWait;
+    $('scopeHint').textContent = '正在加载搜索索引…';
+    GFULL_TRACKER = createLoadTracker(ZBC.expectedBytes.searchIndex, 5000);
+    if (loadingEtaKey === '正在加载搜索索引') loadingEtaTracker = GFULL_TRACKER;
+    var p = loadContentJSON(libFile('searchIndex'), GFULL_TRACKER).then(function (raw) {
+      raw = raw || {};
+      var rows = Array.isArray(raw.q) ? raw.q : [];
+      if (!GIDX) GIDX = { built: raw.built || '', count: rows.length, vols: raw.vols || {}, q: rows, full: true };
+      else { GIDX.q = rows; GIDX.built = raw.built || GIDX.built; GIDX.vols = raw.vols || GIDX.vols; GIDX.full = true; }
+      fullWait = null; GFULL_TRACKER = null;
+      $('scopeHint').textContent = '已加载全库 ' + GIDX.count + ' 题。';
+      return GIDX;
+    }).catch(function (e) {
+      fullWait = null; GFULL_TRACKER = null;
+      $('scopeHint').textContent = '搜索索引加载失败：' + e.message;
+      throw e;
+    });
+    fullWait = p;
     return p;
   }
   function warmGlobalContent() {
@@ -1024,7 +1059,8 @@
     var bodyHtml;
     if (isGlobal) {
       if (GDESC && GDESC.q[x._gi]) bodyHtml = renderMarkdown(GDESC.q[x._gi], toks);
-      else bodyHtml = '<p class="preview">' + previewHit(markdownPlain(x.desc)) + '</p>';
+      else if (x.desc) bodyHtml = '<p class="preview">' + previewHit(markdownPlain(x.desc)) + '</p>';
+      else bodyHtml = '<p class="preview q-preview-loading">题干加载中…</p>';
     } else {
       bodyHtml = renderMarkdown(x.desc || '', toks);
     }
@@ -1425,6 +1461,21 @@
             scopeWait = null;
             if (isScope()) renderListLoading('全库索引加载失败，请重试', true);
             showToast('全库索引加载失败：' + e.message);
+          });
+        }
+        return;
+      }
+      if (!GIDX.full && tokens().length) {
+        updateHomeHeader();
+        renderListLoading('正在加载搜索索引…', false, GFULL_TRACKER);
+        if (!fullWait) {
+          fullWait = loadFullSearchIndex().then(function () {
+            fullWait = null;
+            if (isScope()) applyFilter(true);
+          }, function (e) {
+            fullWait = null;
+            if (isScope()) renderListLoading('搜索索引加载失败，请重试', true);
+            showToast('搜索索引加载失败：' + e.message);
           });
         }
         return;
@@ -1843,29 +1894,16 @@
     updateProgress(); applyFilter(); showToast('本机记录已清除');
   }
 
-  /* ============ 灯箱 ============ */
-  function lbShow() {
-    if (!LB.list.length) return;
-    var img = $('lbImg');
-    img.src = LB.list[LB.idx].src; img.alt = LB.list[LB.idx].alt || '题目配图';
-    img.classList.remove('zoomed');
-    $('lbZoom').textContent = '放大';
-    $('lbStage').scrollLeft = 0; $('lbStage').scrollTop = 0;
-    $('lbCap').textContent = LB.list.length > 1 ? ('第 ' + (LB.idx + 1) + ' / ' + LB.list.length + ' 张') : '题目配图';
-    $('lightbox').hidden = false;
-    document.body.classList.add('no-scroll');
-  }
-  function openLightbox(q, clicked) {
+  /* ============ 新版图片查看器接入 ============ */
+  function openQuestionImages(q, clicked) {
     var imgs = q.querySelectorAll('.q-body img, .solution-body img');
-    if (!imgs.length) return;
-    LB.list = [];
-    for (var i = 0; i < imgs.length; i++) LB.list.push({ src: imgs[i].src, alt: imgs[i].alt });
-    LB.idx = 0;
-    for (var j = 0; j < imgs.length; j++) if (imgs[j] === clicked) { LB.idx = j; break; }
-    lbShow();
+    var list = [], start = 0;
+    for (var i = 0; i < imgs.length; i++) {
+      list.push({ src: imgs[i].currentSrc || imgs[i].src, alt: imgs[i].alt || '题目配图' });
+      if (imgs[i] === clicked) start = i;
+    }
+    if (window.ZBImageViewer) window.ZBImageViewer.open(list, start);
   }
-  function closeLightbox() { $('lightbox').hidden = true; LB.list = []; document.body.classList.remove('no-scroll'); }
-  function lbStep(d) { if (LB.list.length < 2) return; LB.idx = (LB.idx + d + LB.list.length) % LB.list.length; lbShow(); }
 
   /* ============ 外观 ============ */
   function applyFont() {
@@ -1909,9 +1947,9 @@
     loaded = {}; volumeLoads = {}; volumeTrackers = {};
     GIDX = null; GDESC = null; GSOL = null; GRICH = null;
     gLoading = false; descLoading = null; solLoading = false; richLoading = null;
-    scopeWait = null; solWait = null; globalWarmStarted = false; volumeWarmStarted = false;
+    scopeWait = null; solWait = null; fullWait = null; globalWarmStarted = false; volumeWarmStarted = false;
     volLoading = null; volLoadingName = ''; pendingLocate = null;
-    volLoadingTracker = null; GIDX_TRACKER = null; GSOL_TRACKER = null;
+    volLoadingTracker = null; GIDX_TRACKER = null; GFULL_TRACKER = null; GSOL_TRACKER = null;
     stopLoadingEta();
     showToast('已清空缓存，正在重新加载…');
     var redirect = function () { hardReload(); };
@@ -2371,7 +2409,7 @@
       var origin = t.closest('.open-origin');
       if (origin) { openResult(origin.dataset.vid, origin.dataset.y, origin.dataset.n); return; }
       var img = t.closest('img');
-      if (img && img.closest('.q-body, .solution-body')) { openLightbox(q, img); return; }
+      if (img && img.closest('.q-body, .solution-body')) { openQuestionImages(q, img); return; }
       closeCardMenus();
     });
     list.addEventListener('input', function (e) {
@@ -2410,17 +2448,6 @@
     $('randomModal').addEventListener('click', function (e) { if (e.target === this) closeRandom(); });
     $('randomInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); confirmRandom(); } });
 
-    // 灯箱
-    $('lbClose').addEventListener('click', closeLightbox);
-    $('lbPrev').addEventListener('click', function () { lbStep(-1); });
-    $('lbNext').addEventListener('click', function () { lbStep(1); });
-    $('lbZoom').addEventListener('click', function () {
-      var on = $('lbImg').classList.toggle('zoomed');
-      $('lbZoom').textContent = on ? '还原' : '放大';
-      if (!on) { $('lbStage').scrollLeft = 0; $('lbStage').scrollTop = 0; }
-    });
-    $('lbStage').addEventListener('click', function (e) { if (e.target === $('lbImg')) return; closeLightbox(); });
-
     // 全局点击：关菜单
     document.addEventListener('click', function (e) {
       var t = e.target;
@@ -2430,7 +2457,6 @@
     // 键盘
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
-        if (!$('lightbox').hidden) { closeLightbox(); return; }
         if (!$('jumpModal').hidden) { closeJump(); return; }
         if (!$('randomModal').hidden) { closeRandom(); return; }
         if ($('filterDrawer').classList.contains('open')) { closeDrawer(); return; }
@@ -2540,7 +2566,7 @@
     }
     var raf = 0, start = 0, last = 0;
     function overlayOpen() {
-      return !!document.querySelector('#filterDrawer.open, .modal:not([hidden]), .lightbox:not([hidden]), #selectPopover:not([hidden])');
+      return !!document.querySelector('#filterDrawer.open, .modal:not([hidden]), #imageViewer:not([hidden]), #selectPopover:not([hidden])');
     }
     function frame(ts) {
       if (!start) start = ts;

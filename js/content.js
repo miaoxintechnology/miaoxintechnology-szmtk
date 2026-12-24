@@ -14,7 +14,8 @@
     'https://cdn.jsdmirror.com/gh/' + CONTENT_REPO + '@' + CONTENT_REF + '/'
   ];
   var CONTENT_BASE = CONTENT_BASES[0];
-  var EXPECTED_BYTES = { searchIndex: 2880779, searchDesc: 2975111, searchSol: 6666030, searchSolRich: 8105331 };
+  var EXPECTED_BYTES = { searchMeta: 472341, searchIndex: 2880779, searchDesc: 2975111, searchSol: 6666030, searchSolRich: 8105331 };
+  var REQUEST_TIMEOUT = 45000;
   var CACHE_NAME = 'zhibank-content-v1';
   var CACHE_META_KEY = 'zhibank_content_cache_meta';
   var BUST_KEY = 'zhibank_content_bust';
@@ -35,6 +36,15 @@
     var list = [CONTENT_BASE];
     CONTENT_BASES.forEach(function (base) { if (base !== CONTENT_BASE) list.push(base); });
     return list;
+  }
+  function lowPowerDevice() {
+    try {
+      var nav = navigator || {};
+      if (nav.connection && nav.connection.saveData) return true;
+      if (nav.deviceMemory && nav.deviceMemory <= 2) return true;
+      if (nav.hardwareConcurrency && nav.hardwareConcurrency <= 2) return true;
+    } catch (e) {}
+    return false;
   }
   function dataPath(rel) {
     var s = String(rel == null ? '' : rel);
@@ -203,7 +213,7 @@
 
   /* ============ 网络加载 + 稳定顺序的并行兜底 ============ */
   function loadFromNetwork(s, tracker, opts) {
-    var bases = contentSourceOrder(), attemptTimeout = 12000, hedgeDelay = 450;
+    var bases = contentSourceOrder(), attemptTimeout = REQUEST_TIMEOUT, hedgeDelay = lowPowerDevice() ? 1500 : 450;
     return new Promise(function (resolve, reject) {
       var requests = [], nextIndex = 0, pending = 0, settled = false, hedgeTimer = null, lastErr = null;
       var attempts = [];
@@ -271,7 +281,7 @@
     opts = opts || {};
     var s = String(rel == null ? '' : rel);
     if (/^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(s) || s.charAt(0) === '/') {
-      return requestJSON(withContentVersion(s), 12000, function (loaded) {
+      return requestJSON(withContentVersion(s), REQUEST_TIMEOUT, function (loaded) {
         if (tracker) updateLoadTracker(tracker, loaded);
       }).promise;
     }
