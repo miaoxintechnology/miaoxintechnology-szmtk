@@ -407,7 +407,10 @@ button:disabled { cursor: default; }
   top: calc(100% + 8px);
   right: 0;
   z-index: 70;
-  width: 224px;
+  width: 240px;
+  max-height: calc(100vh - 76px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 6px;
   border: 1px solid var(--line-strong);
   border-radius: 12px;
@@ -447,6 +450,52 @@ button:disabled { cursor: default; }
   color: var(--text-2);
   font-size: 12.5px;
 }
+.menu-version-status {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 9px 7px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.menu-version-status strong { color: var(--ink); font-family: var(--mono); font-size: 11.5px; font-weight: 600; }
+.menu-version-mode { margin-left: auto; color: var(--accent); font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+.menu-version-mode.is-pinned { color: var(--warn); }
+.menu-version-form { display: flex; align-items: center; gap: 5px; margin: 5px 9px 3px; }
+.menu-version-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  outline: none;
+  background: var(--input-bg);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 11.5px;
+}
+.menu-version-input::placeholder { color: var(--faint, var(--muted)); }
+.menu-version-input:hover { border-color: var(--line-strong); }
+.menu-version-input:focus { border-color: var(--accent-border); box-shadow: 0 0 0 2px var(--accent-soft); }
+.menu-version-btn {
+  flex: none;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 11.5px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color .1s ease, color .1s ease, border-color .1s ease;
+}
+.menu-version-btn:hover { border-color: var(--line-strong); background: var(--hover-bg); color: var(--ink); }
+.menu-version-latest { color: var(--accent); font-size: 12px; }
+.menu-version-latest:hover { color: var(--ink); }
 .font-stepper { display: inline-flex; align-items: center; gap: 3px; }
 .font-stepper button {
   width: 24px;

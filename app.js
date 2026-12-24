@@ -2,14 +2,20 @@
 (function () {
   'use strict';
 
-  var VER = '0.8.38';
+  var VER = '0.8.41';
   var PAGE_SIZE = 5;
   var FONT_MIN = 50, FONT_MAX = 300;
   var $ = function (id) { return document.getElementById(id); };
 
   var ZBC = window.ZBContent;
   var URLS = window.ZBUrlState;
-  ZBC.configure({ version: VER });
+  function normalizeContentRef(v) {
+    var s = String(v == null ? '' : v).trim();
+    if (!s || s === 'latest') return 'latest';
+    return /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(s) ? s : 'latest';
+  }
+  var contentRef = normalizeContentRef(new URLSearchParams(location.search).get('cv'));
+  ZBC.configure({ version: VER, ref: contentRef });
   var loadContentJSON = ZBC.loadJSON;
   var dataContentPath = ZBC.dataPath;
   var contentAssetUrl = ZBC.assetUrl;
@@ -232,12 +238,13 @@
     function accept(raw) {
       LIBRARY = normalizeManifest(raw);
       applyLibraryMeta(LIBRARY);
+      updateContentVersionUI();
       return LIBRARY;
     }
     function revalidateManifest() {
       var freshVersion = '';
       return ZBC.loadJSON('data/library.json', null, {
-        networkOnly: true, disableCache: true,
+        networkOnly: true, disableCache: true, latestRef: true,
         onMeta: function (meta) { freshVersion = meta.version || ''; }
       }).then(function (raw) {
         return ZBC.commitManifest(raw, freshVersion).then(function (changed) {
@@ -249,18 +256,27 @@
         });
       }).catch(function () { return false; });
     }
+    function loadFreshManifest(trackingLatest) {
+      var manifestVersion = '';
+      return ZBC.loadJSON('data/library.json', null, {
+        networkOnly: true, disableCache: true, latestRef: trackingLatest,
+        onMeta: function (meta) { manifestVersion = meta.version || ''; }
+      }).then(function (raw) {
+        return ZBC.commitManifest(raw, manifestVersion).then(function () { return raw; });
+      });
+    }
+    if (contentRef !== 'latest') {
+      // 固定在指定版本时只用该版本的清单/缓存，不后台升级。
+      return loadContentJSON('data/library.json', null, { cacheOnly: true }).then(accept, function () {
+        return loadFreshManifest(false).then(accept);
+      });
+    }
     // 有缓存时先立即用缓存清单启动；网络校验放到后台，检测到新版本才清理缓存并重载。
     return loadContentJSON('data/library.json', null, { cacheOnly: true }).then(function (raw) {
       setTimeout(revalidateManifest, 0);
       return accept(raw);
     }, function () {
-      var manifestVersion = '';
-      return loadContentJSON('data/library.json', null, {
-        networkOnly: true, disableCache: true,
-        onMeta: function (meta) { manifestVersion = meta.version || ''; }
-      }).then(function (raw) {
-        return ZBC.commitManifest(raw, manifestVersion).then(function () { return raw; });
-      }).then(accept);
+      return loadFreshManifest(true).then(accept);
     });
   }
   function normalizeRemoteComment(raw, qid, index) {
@@ -856,7 +872,7 @@
     var p = ST.prefs;
     var src = isScope() ? (curGroup() ? 'group:' + curGroup() : 'all') : ((curVol && curVol.id) || p.vol || '');
     var state = {
-      src: src, q: getVal('q'), cats: null, years: null, events: null,
+      src: src, cv: contentRef, q: getVal('q'), cats: null, years: null, events: null,
       dlo: null, dhi: null, elo: null, ehi: null,
       only: {}, sort: getVal('sortBy') || '', size: PAGE_SIZE, page: page
     };
@@ -879,6 +895,38 @@
     }
     return state;
   }
+  function updateContentVersionUI() {
+    var actual = String(ZBC.getPinnedVersion ? ZBC.getPinnedVersion() : '');
+    var cur = $('contentVersionCurrent'); if (cur) cur.textContent = actual ? 'v' + actual : '—';
+    var mode = $('contentVersionMode');
+    if (mode) {
+      var following = contentRef === 'latest';
+      mode.textContent = following ? '跟随最新' : '已固定';
+      mode.classList.toggle('is-pinned', !following);
+    }
+  }
+  function switchContentVersion(ref) {
+    ref = normalizeContentRef(ref);
+    if (ref === contentRef) { updateContentVersionUI(); return; }
+    var state = currentUrlState();
+    state.cv = ref;
+    var next = URLS.write(location.href, state);
+    toggleTopMenu(false);
+    showToast(ref === 'latest' ? '正在回到最新版本并跟随更新…' : '正在切换到内容版本 v' + ref + '…');
+    location.href = next;
+  }
+  function pinCustomContentVersion() {
+    var input = $('contentVersionInput');
+    if (!input) return;
+    var raw = String(input.value || '').trim().replace(/^v/i, '');
+    if (/^latest$/i.test(raw)) { switchContentVersion('latest'); return; }
+    if (!/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(raw)) {
+      showToast('版本号格式应类似 0.0.1');
+      input.focus();
+      return;
+    }
+    switchContentVersion(raw);
+  }
   function syncUrlState(replace) {
     if (clearingPrefs) return;
     try {
@@ -892,6 +940,13 @@
   function handlePopState() {
     var state = URLS.read(location.search);
     if (!state) return;
+    var nextContentRef = normalizeContentRef(state.cv);
+    if (nextContentRef !== contentRef) {
+      contentRef = nextContentRef;
+      ZBC.configure({ ref: contentRef });
+      location.reload();
+      return;
+    }
     urlFromHistory = true;
     urlStateInitialized = true;
     applyUrlStateToPrefs(state);
@@ -1058,8 +1113,8 @@
     var toks = tokens();
     var bodyHtml;
     if (isGlobal) {
-      if (GDESC && GDESC.q[x._gi]) bodyHtml = renderMarkdown(GDESC.q[x._gi], toks);
-      else if (x.desc) bodyHtml = '<p class="preview">' + previewHit(markdownPlain(x.desc)) + '</p>';
+      // 全库始终用完整 Markdown 题干渲染公式；search_index 的纯文本会残留 TeX 命令，不能直接当预览。
+      if (GDESC && typeof GDESC.q[x._gi] === 'string') bodyHtml = renderMarkdown(GDESC.q[x._gi], toks);
       else bodyHtml = '<p class="preview q-preview-loading">题干加载中…</p>';
     } else {
       bodyHtml = renderMarkdown(x.desc || '', toks);
@@ -1997,6 +2052,10 @@
     var p = $('menuPanel'), b = $('btnMenu');
     var open = force !== undefined ? !!force : p.hidden;
     p.hidden = !open; b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+      updateContentVersionUI();
+      var cvInput = $('contentVersionInput'); if (cvInput) cvInput.value = '';
+    }
   }
   function openJump() { $('jumpModal').hidden = false; $('jumpInput').value = ''; setTimeout(function () { try { $('jumpInput').focus(); } catch (e) {} }, 30); }
   function closeJump() { $('jumpModal').hidden = true; }
@@ -2318,6 +2377,8 @@
 
     // 顶栏更多菜单
     $('btnMenu').addEventListener('click', function (e) { e.stopPropagation(); toggleTopMenu(); });
+    $('contentVersionForm').addEventListener('submit', function (e) { e.preventDefault(); pinCustomContentVersion(); });
+    $('btnContentLatest').addEventListener('click', function (e) { e.stopPropagation(); switchContentVersion('latest'); });
     $('menuPanel').addEventListener('click', function (e) {
       var t = e.target.closest ? e.target.closest('button') : null;
       if (!t || t.id === 'fontDown' || t.id === 'fontUp' || t.id === 'btnTheme') return;
@@ -2623,6 +2684,7 @@
   applyTheme();
   restorePrefsUI();
   bindEvents();
+  updateContentVersionUI();
   window.addEventListener('popstate', handlePopState);
   initSelectMenus();
   renderBgFormulas();

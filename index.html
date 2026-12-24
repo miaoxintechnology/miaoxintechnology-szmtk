@@ -7,7 +7,7 @@
 <meta http-equiv="Expires" content="0">
 <script>
 (function () {
-  var VER = '0.8.38';
+  var VER = '0.8.41';
   try {
     var u = new URL(location.href);
     if (u.searchParams.get('_v') !== VER) {
@@ -19,11 +19,11 @@
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>数之谜题库</title>
-<link rel="icon" href="favicon.svg?v=0.8.38" type="image/svg+xml">
-<link rel="alternate icon" href="favicon.ico?v=0.8.38">
+<link rel="icon" href="favicon.svg?v=0.8.41" type="image/svg+xml">
+<link rel="alternate icon" href="favicon.ico?v=0.8.41">
 <link rel="stylesheet" href="vendor/katex/katex.min.css?v=0.19.1">
-<link rel="stylesheet" href="style.css?v=0.8.38">
-<link rel="stylesheet" href="image-viewer.css?v=0.8.38">
+<link rel="stylesheet" href="style.css?v=0.8.41">
+<link rel="stylesheet" href="image-viewer.css?v=0.8.41">
 </head>
 <body>
 
@@ -80,6 +80,18 @@
           <button id="btnImport" class="menu-item" type="button">导入记录</button>
           <input id="fileImport" type="file" accept=".json,application/json" hidden>
           <button id="btnClear" class="menu-item menu-danger" type="button">清除本机记录</button>
+          <div class="menu-line"></div>
+          <div class="menu-label">内容版本</div>
+          <div class="menu-version-status">
+            <span>当前</span>
+            <strong id="contentVersionCurrent">—</strong>
+            <span id="contentVersionMode" class="menu-version-mode">跟随最新</span>
+          </div>
+          <form id="contentVersionForm" class="menu-version-form" novalidate>
+            <input id="contentVersionInput" class="menu-version-input" type="text" placeholder="输入版本号，如 0.0.1" aria-label="切换到指定内容版本" autocomplete="off" spellcheck="false">
+            <button id="btnContentVersionPin" class="menu-version-btn" type="submit">切换</button>
+          </form>
+          <button id="btnContentLatest" class="menu-item menu-version-latest" type="button">回到最新并跟踪</button>
           <div class="menu-line"></div>
           <div class="menu-label">显示</div>
           <div class="menu-row">
@@ -282,10 +294,10 @@
 <noscript><div class="noscript">数之谜题库需要启用 JavaScript 才能加载。</div></noscript>
 <script src="vendor/markdown-it/markdown-it.min.js?v=15.1.1"></script>
 <script src="vendor/katex/katex.min.js?v=0.19.1"></script>
-<script src="js/content.js?v=0.8.38"></script>
-<script src="js/markdown.js?v=0.8.38"></script>
-<script src="js/url-state.js?v=0.8.38"></script>
-<script src="js/image-viewer.js?v=0.8.38"></script>
-<script src="app.js?v=0.8.38"></script>
+<script src="js/content.js?v=0.8.41"></script>
+<script src="js/markdown.js?v=0.8.41"></script>
+<script src="js/url-state.js?v=0.8.41"></script>
+<script src="js/image-viewer.js?v=0.8.41"></script>
+<script src="app.js?v=0.8.41"></script>
 </body>
 </html>

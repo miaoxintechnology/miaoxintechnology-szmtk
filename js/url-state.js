@@ -1,7 +1,7 @@
 /* 可分享/可前进后退的 URL 视图状态（纯解析，不操作 DOM 或 localStorage） */
 (function () {
   'use strict';
-  var PARAM_KEYS = ['src', 'q', 'cats', 'years', 'events', 'dlo', 'dhi', 'elo', 'ehi', 'only', 'sort', 'size', 'page'];
+  var PARAM_KEYS = ['src', 'q', 'cats', 'years', 'events', 'dlo', 'dhi', 'elo', 'ehi', 'only', 'sort', 'size', 'page', 'cv'];
   var ONLY_KEYS = ['done', 'undone', 'star', 'wrong', 'hasSol', 'searchSol'];
 
   function splitList(value, sep) {
@@ -19,6 +19,7 @@
     var sizeNum = parseInt(p.get('size') || '', 10);
     return {
       src: src,
+      cv: p.get('cv') || 'latest',
       q: p.get('q') || '',
       cats: splitList(p.get('cats'), '|'),
       years: splitList(p.get('years'), '|'),
@@ -34,6 +35,7 @@
     var u = new URL(href), p = u.searchParams;
     PARAM_KEYS.forEach(function (k) { p.delete(k); });
     p.set('src', state.src);
+    p.set('cv', state.cv || 'latest');
     if (state.q) p.set('q', state.q);
     if (state.cats != null) p.set('cats', state.cats.join('|'));
     if (state.years != null) p.set('years', state.years.join('|'));

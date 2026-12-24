@@ -6,6 +6,7 @@
   var VERSION = '';
   var CONTENT_REPO = 'miaoxintechnology/miaoxintechnology-szmtk-content';
   var CONTENT_REF = 'latest';
+  var REQUESTED_REF = 'latest';
   var CONTENT_BASES = [
     'https://fastly.jsdelivr.net/gh/' + CONTENT_REPO + '@' + CONTENT_REF + '/',
     'https://quantil.jsdelivr.net/gh/' + CONTENT_REPO + '@' + CONTENT_REF + '/',
@@ -13,7 +14,8 @@
     'https://testingcf.jsdelivr.net/gh/' + CONTENT_REPO + '@' + CONTENT_REF + '/',
     'https://cdn.jsdmirror.com/gh/' + CONTENT_REPO + '@' + CONTENT_REF + '/'
   ];
-  var CONTENT_BASE = CONTENT_BASES[0];
+  var CONTENT_ACTIVE_INDEX = 0;
+  var PINNED_VERSION = '';
   var EXPECTED_BYTES = { searchMeta: 472341, searchIndex: 2880779, searchDesc: 2975111, searchSol: 6666030, searchSolRich: 8105331 };
   var REQUEST_TIMEOUT = 240000;
   var CACHE_NAME = 'zhibank-content-v1';
@@ -22,6 +24,26 @@
 
   function configure(opts) {
     if (opts && opts.version) VERSION = String(opts.version);
+    if (opts && Object.prototype.hasOwnProperty.call(opts, 'ref')) REQUESTED_REF = semverValid(opts.ref) ? String(opts.ref) : 'latest';
+  }
+  function semverValid(v) { return /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(String(v || '')); }
+  function semverLess(a, b) {
+    var pa = String(a).split(/[+-]/)[0].split('.').map(Number);
+    var pb = String(b).split(/[+-]/)[0].split('.').map(Number);
+    for (var i = 0; i < 3; i++) { if (pa[i] !== pb[i]) return pa[i] < pb[i]; }
+    return false;
+  }
+  function pinnedBases() {
+    var ref = PINNED_VERSION || (REQUESTED_REF !== 'latest' ? REQUESTED_REF : '');
+    if (!ref) return CONTENT_BASES.slice();
+    return CONTENT_BASES.map(function (b) { return b.replace('@latest/', '@' + ref + '/'); });
+  }
+  function requestedPin() { return REQUESTED_REF !== 'latest' ? REQUESTED_REF : ''; }
+  function activeBase() { return pinnedBases()[CONTENT_ACTIVE_INDEX]; }
+  function baseIndex(base) {
+    var norm = String(base || '').replace(/@[^/]+\//, '@latest/');
+    var i = CONTENT_BASES.indexOf(norm);
+    return i >= 0 ? i : 0;
   }
   function storageGet(store, key) { try { return window[store].getItem(key); } catch (e) { return null; } }
   function storageSet(store, key, value) { try { window[store].setItem(key, value); return true; } catch (e) { return false; } }
@@ -32,9 +54,10 @@
     if (bust) u += '&_cb=' + encodeURIComponent(bust);
     return u;
   }
-  function contentSourceOrder() {
-    var list = [CONTENT_BASE];
-    CONTENT_BASES.forEach(function (base) { if (base !== CONTENT_BASE) list.push(base); });
+  function contentSourceOrder(useLatestRef) {
+    var all = useLatestRef ? CONTENT_BASES.slice() : pinnedBases();
+    var list = [all[CONTENT_ACTIVE_INDEX]];
+    all.forEach(function (base, i) { if (i !== CONTENT_ACTIVE_INDEX) list.push(base); });
     return list;
   }
   function lowPowerDevice() {
@@ -55,14 +78,14 @@
   function assetUrl(src, base) {
     var s = String(src == null ? '' : src);
     if (!s || /^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(s) || s.charAt(0) === '/' || s.indexOf('data:') === 0 || s.indexOf('blob:') === 0) return s;
-    return (base || CONTENT_BASE) + s.replace(/^(?:\.\/)+/, '');
+    return (base || activeBase()) + s.replace(/^(?:\.\/)+/, '');
   }
   function fallbackUrls(src) {
     var s = String(src == null ? '' : src);
     if (!s || /^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(s) || s.charAt(0) === '/' || s.indexOf('data:') === 0 || s.indexOf('blob:') === 0) return [];
-    var active = CONTENT_BASES.indexOf(CONTENT_BASE);
+    var all = pinnedBases();
     var rel = s.replace(/^(?:\.\/)+/, ''), list = [];
-    CONTENT_BASES.forEach(function (base, i) { if (i !== active) list.push(base + rel); });
+    all.forEach(function (base, i) { if (i !== CONTENT_ACTIVE_INDEX) list.push(base + rel); });
     return list;
   }
 
@@ -192,13 +215,41 @@
   }
   function clearAllCaches() {
     storageRemove('localStorage', CACHE_META_KEY);
+    PINNED_VERSION = ''; CONTENT_ACTIVE_INDEX = 0;
     if (!canCache()) return Promise.resolve();
     if (typeof caches.keys !== 'function') return typeof caches.delete === 'function' ? caches.delete(CACHE_NAME).catch(function () {}) : Promise.resolve();
     return caches.keys().then(function (keys) { return Promise.all(keys.map(function (k) { return caches.delete(k); })); }).catch(function () {});
   }
   function commitManifest(raw, responseVersion) {
     var fp = fingerprint(raw), meta = metaGet();
-    var v = responseVersion && !/^HEAD$/i.test(responseVersion) ? responseVersion : '';
+    var requested = requestedPin();
+    var v = requested || (semverValid(responseVersion) ? String(responseVersion) : '');
+    var current = PINNED_VERSION || (meta && meta.version) || '';
+    if (requested) {
+      // 用户明确固定在某个版本：允许主动切到更旧版本，但缓存必须整体替换，不能混用。
+      var same = !!(meta && meta.version === requested && meta.hash === fp.hash);
+      PINNED_VERSION = requested;
+      if (same) {
+        metaSet({ version: requested, hash: fp.hash, size: fp.size, savedAt: Date.now() });
+        return cachePut('data/library.json', raw).then(function () { return false; });
+      }
+      return deleteOwnCache().then(function () {
+        metaSet({ version: requested, hash: fp.hash, size: fp.size, savedAt: Date.now() });
+        PINNED_VERSION = requested;
+        return cachePut('data/library.json', raw).then(function () { return true; });
+      });
+    }
+    // 旧 CDN 边缘缓存不能把已确定的新版本降级回旧版本；没有版本头的响应不能用哈希差异误判更新。
+    if (current && semverValid(current)) {
+      if (!v) {
+        if (meta && meta.hash === fp.hash) {
+          metaSet({ version: current, hash: fp.hash, size: fp.size, savedAt: Date.now() });
+          return cachePut('data/library.json', raw).then(function () { return false; });
+        }
+        return Promise.resolve(false);
+      }
+      if (semverLess(v, current)) return Promise.resolve(false);
+    }
     var changed = false;
     if (meta) {
       if (meta.hash !== fp.hash) changed = true;
@@ -206,6 +257,7 @@
     }
     return (changed ? deleteOwnCache() : Promise.resolve()).then(function () {
       metaSet({ version: v || (meta && meta.version) || '', hash: fp.hash, size: fp.size, savedAt: Date.now() });
+      PINNED_VERSION = v || current || '';
       return cachePut('data/library.json', raw).then(function () { return changed; });
     });
   }
@@ -213,7 +265,7 @@
 
   /* ============ 网络加载 + 稳定顺序的并行兜底 ============ */
   function loadFromNetwork(s, tracker, opts) {
-    var bases = contentSourceOrder(), attemptTimeout = REQUEST_TIMEOUT, hedgeDelay = lowPowerDevice() ? 1500 : 450;
+    var bases = contentSourceOrder(opts.latestRef === true), attemptTimeout = REQUEST_TIMEOUT, hedgeDelay = lowPowerDevice() ? 1500 : 450;
     return new Promise(function (resolve, reject) {
       var requests = [], nextIndex = 0, pending = 0, settled = false, hedgeTimer = null, lastErr = null;
       var attempts = [];
@@ -235,9 +287,10 @@
       function succeed(base, data, attempt) {
         if (settled) return;
         settled = true; stopAll();
-        if (base !== CONTENT_BASE) {
+        var idx = baseIndex(base);
+        if (idx !== CONTENT_ACTIVE_INDEX) {
           console.warn('[题库内容] 内容源已回退到 ' + base.replace(/^https:\/\//, '').replace(/\/gh\/.*/, ''));
-          CONTENT_BASE = base;
+          CONTENT_ACTIVE_INDEX = idx;
         }
         if (!opts.disableCache) cachePut(s, data);
         if (typeof opts.onMeta === 'function') { try { opts.onMeta({ version: attempt.version || '' }); } catch (e) {} }
@@ -290,6 +343,14 @@
       return cacheGet(s).then(function (cached) {
         if (cached === null || cached === undefined) throw new Error('没有可用的离线缓存');
         if (tracker) { tracker.loaded = tracker.expectedBytes || 1; tracker.fromCache = true; }
+        if (s === 'data/library.json') {
+          var meta = metaGet();
+          var requested = requestedPin();
+          if (requested) {
+            if (!meta || meta.version !== requested) throw new Error('缓存中的内容版本与指定版本不一致');
+            PINNED_VERSION = requested;
+          } else if (meta && semverValid(meta.version)) PINNED_VERSION = String(meta.version);
+        }
         return cached;
       });
     }
@@ -317,6 +378,7 @@
     clearAllCaches: clearAllCaches,
     clearContentCacheToken: clearContentCacheToken,
     getVersion: function () { return VERSION; },
-    baseList: function () { return CONTENT_BASES.slice(); }
+    getPinnedVersion: function () { return PINNED_VERSION; },
+    baseList: function () { return pinnedBases(); }
   };
 })();
