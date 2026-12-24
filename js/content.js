@@ -15,7 +15,7 @@
   ];
   var CONTENT_BASE = CONTENT_BASES[0];
   var EXPECTED_BYTES = { searchMeta: 472341, searchIndex: 2880779, searchDesc: 2975111, searchSol: 6666030, searchSolRich: 8105331 };
-  var REQUEST_TIMEOUT = 45000;
+  var REQUEST_TIMEOUT = 240000;
   var CACHE_NAME = 'zhibank-content-v1';
   var CACHE_META_KEY = 'zhibank_content_cache_meta';
   var BUST_KEY = 'zhibank_content_bust';
