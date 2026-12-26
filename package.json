@@ -1,6 +1,6 @@
 {
   "name": "shuzhimi-tiku",
-  "version": "0.8.41",
+  "version": "0.8.50",
   "private": true,
   "scripts": {
     "start": "node serve.mjs"

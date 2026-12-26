@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var VER = '0.8.41';
+  var VER = '0.8.50';
   var PAGE_SIZE = 5;
   var FONT_MIN = 50, FONT_MAX = 300;
   var $ = function (id) { return document.getElementById(id); };
@@ -1144,7 +1144,7 @@
     var originBtn = isGlobal ? '<button type="button" class="foot-btn open-origin" data-vid="' + esc(x._vid) + '" data-y="' + esc(x.y) + '" data-n="' + esc(x.n) + '">打开原题 ↗</button>' : '';
 
     return '<article class="question' + (done ? ' is-done' : '') + (star ? ' is-star' : '') + (wrong ? ' is-wrong' : '') + '" data-k="' + esc(k) + '" data-vi="' + vi + '">' +
-      '<header class="q-head"><div class="q-ident"><svg class="q-target" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.15" aria-hidden="true"><path d="M14.5001 8C14.5 9.28552 14.1188 10.5422 13.4045 11.611C12.6903 12.6799 11.6752 13.5129 10.4875 14.0049C9.29982 14.4968 7.99295 14.6255 6.73212 14.3747C5.4713 14.124 4.31314 13.505 3.4041 12.596C2.49514 11.687 1.87614 10.5288 1.62537 9.26798C1.37459 8.00716 1.50331 6.70028 1.99525 5.51261C2.48719 4.32494 3.32025 3.30981 4.3891 2.59557C5.45795 1.88134 6.71458 1.50008 8.0001 1.5"/><path d="M11.5 8C11.5001 8.69227 11.2948 9.36901 10.9102 9.94463C10.5257 10.5202 9.97901 10.9689 9.33944 11.2338C8.69986 11.4987 7.99609 11.5681 7.31712 11.433C6.63816 11.2979 6.01449 10.9645 5.52501 10.475C5.03548 9.98552 4.70209 9.36185 4.56702 8.68289C4.43195 8.00392 4.50127 7.30015 4.76619 6.66057C5.03112 6.021 5.47976 5.47436 6.05538 5.08978C6.631 4.70519 7.30774 4.49995 8.00001 4.5"/><path d="M8.00024 7.99976L11.2 4.80005"/><path d="M12.4719 5.62245C12.4246 5.66972 12.3569 5.69025 12.2913 5.67715L10.7814 5.37555C10.7022 5.35972 10.6402 5.29781 10.6244 5.2186L10.3228 3.70866C10.3097 3.6431 10.3302 3.57533 10.3775 3.52806L12.1826 1.723C12.2863 1.61929 12.4627 1.65879 12.5122 1.79684L12.9271 2.95225C12.9472 3.00847 12.9915 3.05272 13.0477 3.07291L14.2031 3.48774C14.3412 3.5373 14.3807 3.71368 14.277 3.81739L12.4719 5.62245Z"/></svg>' +
+      '<header class="q-head"><div class="q-ident"><svg class="q-target" viewBox="0 0 32 32" width="16" height="16" fill="none" aria-hidden="true"><path fill="currentColor" d="M3.2 9.9c4.3-2 8.4-1.6 12 1.4v14.5c-3.6-2.5-7.7-2.9-12-1.4V9.9Z"/><path fill="currentColor" d="M28.8 9.9c-4.3-2-8.4-1.6-12 1.4v14.5c3.6-2.5 7.7-2.9 12-1.4V9.9Z"/></svg>' +
       '<span class="q-source">' + esc(isGlobal ? (x.v + '，' + x.y) : x.y) + '</span>' +
       '<span class="q-number">第' + esc(x.n) + '题</span>' +
       (x.qid ? '<span class="q-id" title="题目编号"># ' + esc(x.qid) + '</span>' : '') + '</div>' +
@@ -2554,9 +2554,9 @@
         rot: parseFloat(getComputedStyle(el).getPropertyValue('--rot')) || 0,
         phase: i * 1.37 + 0.6,
         speed: 0.36 + 0.05 * Math.sin(i * 1.9 + 0.5),
-        ax: 2.8 + 1.6 * Math.sin(i * 1.31 + 0.4),
-        ay: 4.6 + 2.0 * Math.sin(i * 1.71 + 1.2),
-        tilt: 0.85 + 0.3 * Math.sin(i * 0.9 + 0.2),
+        ax: 4.6 + 2.6 * Math.sin(i * 1.31 + 0.4),
+        ay: 7.6 + 3.4 * Math.sin(i * 1.71 + 1.2),
+        tilt: 1.4 + 0.5 * Math.sin(i * 0.9 + 0.2),
         last: ''
       };
     });
@@ -2605,7 +2605,7 @@
         var u = N > 1 ? i / (N - 1) : 0.5;
         var yBase = top + u * (bottom - top);
         var env = 0.52 + 0.48 * Math.sin(Math.PI * u);
-        var amp = unit * (narrow ? 0.026 : 0.029) * env;
+        var amp = unit * (narrow ? 0.042 : 0.047) * env;
         var k = 0.0105 + 0.0022 * Math.sin(i * 1.37);
         var omega = 0.16 + 0.05 * Math.sin(i * 1.77 + 0.5);
         var phase = i * 0.69 + 0.4 * Math.sin(i * 0.8);
@@ -2617,7 +2617,7 @@
         ctx.beginPath();
         for (var x = -step; x <= W + step; x += step) {
           var y = yBase + amp * Math.sin(k * x + phase - omega * t) +
-            amp * 0.28 * Math.sin(2.1 * k * x - phase * 0.7 + omega * 0.6 * t);
+            amp * 0.36 * Math.sin(2.1 * k * x - phase * 0.7 + omega * 0.6 * t);
           if (x === -step) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
         ctx.stroke();
